@@ -1,9 +1,8 @@
-﻿namespace CachedRepositorySample.Models
+namespace CachedRepositorySample.Models;
+
+public sealed class Customer : BaseEntity
 {
-    public class Customer : BaseEntity
-    {
-        public string Name { get; set; }
-        public string LastName { get; set; }
-        public string Address { get; set; }
-    }
+    public required string Name { get; init; }
+    public required string LastName { get; init; }
+    public required string Address { get; init; }
 }

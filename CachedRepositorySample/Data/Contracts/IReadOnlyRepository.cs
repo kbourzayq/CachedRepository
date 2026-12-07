@@ -1,11 +1,9 @@
-﻿using CachedRepositorySample.Models;
+using CachedRepositorySample.Models;
 
-namespace CachedRepositorySample.Data.Contracts
+namespace CachedRepositorySample.Data.Contracts;
+
+public interface IReadOnlyRepository<T> where T : BaseEntity
 {
-    public interface IReadOnlyRepository<T> where T : BaseEntity
-    {
-        T GetById(int id);
-        List<T> List();
-
-    }
+    T? GetById(int id);
+    IReadOnlyList<T> List();
 }

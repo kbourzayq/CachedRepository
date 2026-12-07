@@ -1,32 +1,31 @@
-﻿using CachedRepositorySample.Data.Contracts;
+using System.Diagnostics;
+using CachedRepositorySample.Data.Contracts;
 using CachedRepositorySample.DTO;
 using CachedRepositorySample.Models;
 using Microsoft.AspNetCore.Mvc;
-using System.Diagnostics;
 
-namespace CachedRepositorySample.Controllers
+namespace CachedRepositorySample.Controllers;
+
+[ApiController]
+[Route("api/customer")]
+public sealed class CustomerController(IReadOnlyRepository<Customer> repository) : ControllerBase
 {
-    [Route("api/[controller]")]
-    [ApiController]
-    public class CustomerController : ControllerBase
+    [HttpGet]
+    public ActionResult<CustomerListDto> GetAll()
     {
-        private readonly IReadOnlyRepository<Customer> _repository;
+        var startTimestamp = Stopwatch.GetTimestamp();
+        var customers = repository.List();
+        var elapsedMilliseconds = (long)Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds;
 
-        public CustomerController(IReadOnlyRepository<Customer> repository)
-        {
-            _repository = repository;
-        }
-        [HttpGet]
-        public ActionResult<CustomerListDto> GetAll()
-        {
-            var timer = Stopwatch.StartNew();
-            var customers = _repository.List();
-            timer.Stop();
-            CustomerListDto customerList = new CustomerListDto { 
-                Customers = customers, 
-                ElapsedTimeMilliseconds = timer.ElapsedMilliseconds
-            };
-            return Ok(customerList);
-        }
+        return Ok(new CustomerListDto(customers, elapsedMilliseconds));
+    }
+
+    [HttpGet("{id:int}")]
+    [ProducesResponseType<Customer>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public ActionResult<Customer> GetById(int id)
+    {
+        var customer = repository.GetById(id);
+        return customer is null ? NotFound() : Ok(customer);
     }
 }

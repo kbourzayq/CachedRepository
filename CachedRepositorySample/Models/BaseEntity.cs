@@ -1,7 +1,6 @@
-﻿namespace CachedRepositorySample.Models
+namespace CachedRepositorySample.Models;
+
+public abstract class BaseEntity
 {
-    public abstract class BaseEntity
-    {
-        public int Id { get; set; }
-    }
+    public int Id { get; init; }
 }
