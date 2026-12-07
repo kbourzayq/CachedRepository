@@ -1,44 +1,47 @@
-﻿using CachedRepositorySample.Data.Contracts;
+using CachedRepositorySample.Data.Contracts;
 using CachedRepositorySample.Models;
 using Microsoft.Extensions.Caching.Memory;
 
-namespace CachedRepositorySample.Data
+namespace CachedRepositorySample.Data;
+
+public sealed class CachedCustomerRepository(
+    CustomerRepository repository,
+    IMemoryCache cache,
+    ILogger<CachedCustomerRepository> logger) : IReadOnlyRepository<Customer>
 {
-    public class CachedCustomerRepository : IReadOnlyRepository<Customer>
+    private const string ListCacheKey = "customers:list";
+    private static readonly TimeSpan CacheLifetime = TimeSpan.FromSeconds(20);
+
+    public Customer? GetById(int id)
     {
-        private readonly CustomerRepository _repository;
-        private readonly IMemoryCache _cache;
-        private const string CustomersCacheKey = "Sample::Customers";
-        private MemoryCacheEntryOptions cacheOptions;
-
-        
-        public CachedCustomerRepository(CustomerRepository repository,
-            IMemoryCache cache)
+        var key = $"customers:id:{id}";
+        if (cache.TryGetValue<Customer>(key, out var cachedCustomer))
         {
-            _repository = repository;
-            _cache = cache;
-            cacheOptions = new MemoryCacheEntryOptions()
-                .SetAbsoluteExpiration(relative: TimeSpan.FromSeconds(20));
+            logger.LogInformation("Cache hit for {CacheKey}", key);
+            return cachedCustomer;
         }
 
-        public Customer GetById(int id)
+        logger.LogInformation("Cache miss for {CacheKey}. Reading from SQLite.", key);
+        var customer = repository.GetById(id);
+        if (customer is not null)
         {
-            string key = CustomersCacheKey + "-" + id;
-
-            return _cache.GetOrCreate(key, entry =>
-            {
-                entry.SetOptions(cacheOptions);
-                return _repository.GetById(id);
-            });
+            cache.Set(key, customer, CacheLifetime);
         }
 
-        public List<Customer> List()
+        return customer;
+    }
+
+    public IReadOnlyList<Customer> List()
+    {
+        if (cache.TryGetValue<IReadOnlyList<Customer>>(ListCacheKey, out var cachedCustomers)
+            && cachedCustomers is not null)
         {
-            return _cache.GetOrCreate(CustomersCacheKey, entry =>
-            {
-                entry.SetOptions(cacheOptions);
-                return _repository.List();
-            });
+            logger.LogInformation("Cache hit for {CacheKey}", ListCacheKey);
+            return cachedCustomers;
         }
+
+        logger.LogInformation("Cache miss for {CacheKey}. Reading from SQLite.", ListCacheKey);
+        var customers = repository.List();
+        return cache.Set(ListCacheKey, customers, CacheLifetime);
     }
 }

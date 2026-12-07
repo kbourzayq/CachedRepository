@@ -1,34 +1,37 @@
 using CachedRepositorySample.Data;
 using CachedRepositorySample.Data.Contracts;
 using CachedRepositorySample.Models;
+using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Caching.Memory;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+var connectionString = new SqliteConnectionStringBuilder
+{
+    DataSource = Path.Combine(builder.Environment.ContentRootPath, "customers.db")
+}.ToString();
 
 builder.Services.AddControllers();
-// Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
-builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
-builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlServer("name=ConnectionStrings:Default"));
-//builder.Services.AddScoped<IReadOnlyRepository<Customer>, CustomerRepository>();
-builder.Services.AddScoped<IReadOnlyRepository<Customer>, CachedCustomerRepository>();
+builder.Services.AddOpenApi();
+builder.Services.AddDbContext<AppDbContext>(options => options
+    .UseSqlite(connectionString)
+    .UseSeeding((context, _) => DemoData.Seed((AppDbContext)context)));
+builder.Services.AddMemoryCache();
 builder.Services.AddScoped<CustomerRepository>();
-builder.Services.AddSingleton<IMemoryCache, MemoryCache>();
+builder.Services.AddScoped<IReadOnlyRepository<Customer>, CachedCustomerRepository>();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
+using (var scope = app.Services.CreateScope())
 {
-    app.UseSwagger();
-    app.UseSwaggerUI();
+    var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    database.Database.EnsureCreated();
 }
 
-app.UseAuthorization();
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+}
 
 app.MapControllers();
-
 app.Run();

@@ -1,10 +1,5 @@
-﻿using CachedRepositorySample.Models;
+using CachedRepositorySample.Models;
 
-namespace CachedRepositorySample.DTO
-{
-    public class CustomerListDto
-    {
-        public long ElapsedTimeMilliseconds { get; set; }
-        public List<Customer> Customers { get; set; }
-    }
-}
+namespace CachedRepositorySample.DTO;
+
+public sealed record CustomerListDto(IReadOnlyList<Customer> Customers, long ElapsedTimeMilliseconds);

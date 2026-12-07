@@ -1,25 +1,18 @@
-﻿using CachedRepositorySample.Data.Contracts;
+using CachedRepositorySample.Data.Contracts;
 using CachedRepositorySample.Models;
+using Microsoft.EntityFrameworkCore;
 
-namespace CachedRepositorySample.Data
+namespace CachedRepositorySample.Data;
+
+public sealed class CustomerRepository(AppDbContext context) : IReadOnlyRepository<Customer>
 {
-    public class CustomerRepository : IReadOnlyRepository<Customer>
-    {
-        private readonly AppDbContext _context;
+    public Customer? GetById(int id) =>
+        context.Customers.AsNoTracking().SingleOrDefault(customer => customer.Id == id);
 
-        public CustomerRepository(AppDbContext context)
-        {
-            _context = context;
-        }
-
-        public Customer GetById(int id)
-        {
-            return _context.Cutomers.First(x => x.Id == id);
-        }
-
-        public List<Customer> List()
-        {
-            return _context.Cutomers.Take(1000).ToList();
-        }
-    }
+    public IReadOnlyList<Customer> List() =>
+        context.Customers.AsNoTracking()
+            .OrderBy(customer => customer.Id)
+            .Take(1000)
+            .ToList()
+            .AsReadOnly();
 }
